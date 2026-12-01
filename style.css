@@ -30,7 +30,7 @@
   .card-top .text-button { flex-shrink: 0; }
   .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .card-actions .text-button { border: 1px solid var(--line); border-radius: 7px; margin: 0; }
-  .card-actions [data-action="pay"] { grid-column: 1 / -1; background: #eaf3ee; }
+  .card-actions [data-action="pay"], .card-actions [data-action="attend"] { grid-column: 1 / -1; background: #eaf3ee; }
   .card-date { flex-wrap: wrap; font-size: 14px; }
   .reminder-chip { min-height: 44px; font-size: 14px; padding: 10px; }
   .checkline { min-height: 44px; }
@@ -68,3 +68,16 @@
   .pie-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .spending-pie { max-width: 190px; }
 }
+.lesson-progress { flex: 1 1 180px; }
+.lesson-progress progress { display: block; width: 100%; max-width: 260px; margin-top: 8px; accent-color: var(--green); }
+.lesson-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.lesson-warning { width: fit-content; margin: 13px 0; font-size: 13px; }
+.lesson-stepper {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 6px;
+}
+.lesson-stepper button { min-height: 48px; padding: 0; font-size: 24px; }
+.lesson-stepper input { appearance: textfield; text-align: center; padding-inline: 5px; }
+.lesson-stepper input::-webkit-inner-spin-button,
+.lesson-stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
