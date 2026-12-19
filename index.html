@@ -60,5 +60,9 @@
   <p class="hint" id="lessonMonthlyHint">Для статистики, не обязательно</p>
 </div><fieldset id="calendarReminders"><legend>Когда напоминать</legend><div id="itemReminders" class="reminder-options"></div><label class="field">Дополнительный срок, дней<input id="itemCustom" type="number" min="0" max="365" placeholder="От 0 до 365"></label><p class="hint">Сроки сохранятся. Отправка заработает после подключения почты и Telegram.</p></fieldset><label class="checkline"><input id="active" type="checkbox" checked> Активная подписка</label></div><div class="dialog-actions"><button type="button" class="secondary" id="cancelEditor">Отмена</button><button type="submit" class="primary">Сохранить оплату</button></div></form></dialog>
 <dialog id="confirmDialog"><h2 id="confirmTitle"></h2><p id="confirmText"></p><div class="dialog-actions"><button class="secondary" id="confirmNo">Отмена</button><button class="primary" id="confirmYes">Подтвердить</button></div></dialog>
+<dialog id="storageError" aria-labelledby="storageMessage">
+  <p id="storageMessage" role="alert"></p>
+  <form method="dialog"><button class="secondary">Закрыть</button></form>
+</dialog>
 <div id="toast" role="status" hidden></div>
 <script src="core.js" defer></script><script src="app.js" defer></script></body></html>

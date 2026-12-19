@@ -14,8 +14,26 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const money=(a,c)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:c,maximumFractionDigits:2}).format(a);
 const dateLabel=d=>S.parse(d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,5000)}
-function load(){try{const value=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(value)||!value.every(S.validate))throw Error('invalid');records=value;const p=JSON.parse(localStorage.getItem(PREF)||'null');if(p&&Array.isArray(p.reminders)&&p.reminders.every(n=>Number.isInteger(n)&&n>=0&&n<=365))preferences={reminders:p.reminders,time:validReminderTime(p.time)?p.time:DEFAULT_REMINDER_TIME};}catch(e){storageAvailable=false;toast('Не удалось прочитать сохранённые данные. Сохранение заблокировано, чтобы не перезаписать их.');}}
-function save(next){if(!storageAvailable){toast('Хранилище недоступно. Изменения не сохранены.');return false}try{localStorage.setItem(KEY,JSON.stringify(next));records=next;render();return true}catch(e){toast('Не удалось сохранить. Проверьте доступ к хранилищу браузера.');return false}}
+function showStorageError(message){
+  $('storageMessage').textContent=message;
+  if(!$('storageError').open)$('storageError').showModal();
+}
+function load(){try{const value=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(value)||!value.every(S.validate))throw Error('invalid');records=value;const p=JSON.parse(localStorage.getItem(PREF)||'null');if(p&&Array.isArray(p.reminders)&&p.reminders.every(n=>Number.isInteger(n)&&n>=0&&n<=365))preferences={reminders:p.reminders,time:validReminderTime(p.time)?p.time:DEFAULT_REMINDER_TIME};}catch(e){storageAvailable=false;showStorageError('Не удалось прочитать сохранённые данные. Сохранение заблокировано, чтобы не перезаписать их.');}}
+function save(next){
+  if(!storageAvailable){
+    showStorageError('Хранилище недоступно. Изменения не сохранены.');
+    return false;
+  }
+  try {
+    localStorage.setItem(KEY,JSON.stringify(next));
+  } catch {
+    showStorageError('Изменения не сохранены. Проверьте доступ к хранилищу браузера и свободное место.');
+    return false;
+  }
+  records=next;
+  render();
+  return true;
+}
 function totals(items){const values={};items.forEach(x=>values[x.currency]=(values[x.currency]||0)+x.amount);return Object.entries(values).sort(([a],[b])=>a.localeCompare(b)).map(([c,a])=>money(a,c)).join(' + ')||'Нет оплат';}
 function reminderOptions(container,selected){const options=[...new Set([...preset,...selected])].sort((a,b)=>b-a);$(container).innerHTML=options.map(n=>`<label class="reminder-chip"><input type="checkbox" value="${n}" ${selected.includes(n)?'checked':''}>${n===0?'В день оплаты':`За ${n} дн.`}</label>`).join('');}
 function selectedReminders(container,custom){const values=[...$(container).querySelectorAll('input:checked')].map(el=>Number(el.value));if($(custom).value!=='')values.push(Number($(custom).value));return [...new Set(values)].sort((a,b)=>b-a)}
@@ -190,12 +208,12 @@ $('saveSettings').onclick=()=>{
   const time=$('reminderTime');
   if(!custom.reportValidity() || !time.reportValidity())return;
   if(!validReminderTime(time.value)){toast('Укажите время в формате ЧЧ:ММ.');return;}
-  if(!storageAvailable){toast('Хранилище недоступно. Настройки не сохранены.');return;}
+  if(!storageAvailable){showStorageError('Хранилище недоступно. Настройки не сохранены.');return;}
   const next={reminders:selectedReminders('defaultReminders','defaultCustom'),time:time.value};
   try {
     localStorage.setItem(PREF,JSON.stringify(next));
   } catch(e) {
-    toast('Не удалось сохранить настройки в браузере.');
+    showStorageError('Не удалось сохранить настройки в браузере.');
     return;
   }
   preferences=next;
@@ -223,7 +241,7 @@ $('cards').onclick=e=>{const button=e.target.closest('[data-action]');if(!button
       ()=>changeLessonCount(item,0),'Начать');
     return;
   }
-  if(action==='delete'){ask('Удалить оплату?',`«${item.name}», ${money(item.amount,item.currency)}, ${item.lessons?'абонемент на занятия':'дата '+dateLabel(item.date)}. Запись будет удалена из списка.`,()=>{if(save(records.filter(x=>x.id!==id)))toast('Оплата удалена')},'Удалить');return}if(action==='toggle'){ask(item.active?'Отключить подписку?':'Включить подписку?',`«${item.name}». ${item.lessons?(item.active?'Счётчик сохранится, отметки и напоминание будут отключены.':'Снова можно отмечать занятия и видеть напоминание.'):(item.active?'Она останется в списке, но не будет учитываться в будущих расходах.':'Она снова будет учитываться в плане платежей.')}`,()=>{if(save(records.map(x=>x.id===id?{...x,active:!x.active}:x)))toast(item.active?'Подписка отключена':'Подписка включена')});return}if(action==='pay'){const nextDate=S.advance(item.date,item.period,item.anchor);if(nextDate&&nextDate>'2100-12-31'){toast('Следующая дата выходит за поддерживаемый диапазон. Измените её вручную.');return}ask('Подтвердить оплату?',`«${item.name}» — ${money(item.amount,item.currency)} за ${dateLabel(item.date)}. ${nextDate?'Следующая дата: '+dateLabel(nextDate)+'.':'Разовая оплата будет отключена.'}`,()=>{if(save(records.map(x=>x.id===id?{...x,...(nextDate?{date:nextDate}:{active:false})}:x)))toast('Оплата отмечена')},'Оплачено')}};
+  if(action==='delete'){ask('Удалить оплату?',`«${item.name}», ${money(item.amount,item.currency)}, ${item.lessons?'абонемент на занятия':'дата '+dateLabel(item.date)}. Запись будет удалена из списка.`,()=>{if(save(records.filter(x=>x.id!==id)))toast('Оплата удалена')},'Удалить');return}if(action==='toggle'){ask(item.active?'Отключить подписку?':'Включить подписку?',`«${item.name}». ${item.lessons?(item.active?'Счётчик сохранится, отметки и напоминание будут отключены.':'Снова можно отмечать занятия и видеть напоминание.'):(item.active?'Она останется в списке, но не будет учитываться в будущих расходах.':'Она снова будет учитываться в плане платежей.')}`,()=>{if(save(records.map(x=>x.id===id?{...x,active:!x.active}:x)))toast(item.active?'Подписка отключена':'Подписка включена')});return}if(action==='pay'){const nextDate=S.advance(item.date,item.period,item.anchor);if(nextDate&&nextDate>'2100-12-31'){toast('Следующая дата выходит за поддерживаемый диапазон. Измените её вручную.');return}ask('Подтвердить оплату?',`«${item.name}» — ${money(item.amount,item.currency)} за ${dateLabel(item.date)}. ${nextDate?'Следующая дата: '+dateLabel(nextDate)+'.':'Разовая оплата будет отключена.'}`,()=>{if(save(records.map(x=>x.id===id?{...x,...(nextDate?{date:nextDate}:{active:false})}:x)))toast(nextDate ? `Оплата отмечена. Следующая оплата — ${dateLabel(nextDate)}` : 'Разовая оплата отмечена')},'Оплачено')}};
 $('confirmNo').onclick=()=>{$('confirmDialog').close();pending=null};$('confirmYes').onclick=()=>{const action=pending;pending=null;$('confirmDialog').close();action?.()};$('confirmDialog').addEventListener('cancel',()=>pending=null);
 $('exportState').onclick=()=>{
   load();
